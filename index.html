@@ -2168,7 +2168,7 @@ const KONTROLA = {
   },
 
   // ─── OBLH ─────────────────────────────────────────
-  // Rovnaká logika ako KOLH – A, B, C, F; uhol C vyrobiteľný 10–180° (inak NIE JE MOŽNÉ VYROBIŤ)
+  // Rovnaká logika ako KOLH – A, B, C, F; uhol C vyrobiteľný 5–180° (inak NIE JE MOŽNÉ VYROBIŤ)
   OBLH: {
     check(r) {
       if (!r.A && !r.B) return null;
@@ -2188,9 +2188,9 @@ const KONTROLA = {
       const STD_C  = [30,45,60,90];
       const STD_F  = [150,200,300];
 
-      // Uhol mimo vyrobiteľného rozsahu (oblúk 10–180°)
-      if (C < 10 || C > 180) {
-        return { status: 'CHYBA', text: 'NIE JE MOŽNÉ VYROBIŤ: UHOL MUSÍ BYŤ 10–180°' };
+      // Uhol mimo vyrobiteľného rozsahu (oblúk 5–180°)
+      if (C < 5 || C > 180) {
+        return { status: 'CHYBA', text: 'NIE JE MOŽNÉ VYROBIŤ: UHOL MUSÍ BYŤ 5–180°' };
       }
 
       const kA = !STD_AB.includes(A) ? (A > 1800 ? 2 : 1) : 0;
