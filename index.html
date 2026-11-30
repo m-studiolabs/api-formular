@@ -1985,6 +1985,7 @@ const KONTROLA = {
   },
 
   // ─── KOLH ────────────────────────────────────────
+  // Uhol C: vyrobiteľný 5–90° (inak NIE JE MOŽNÉ VYROBIŤ), štandard 30/45/60/90
   KOLH: {
     check(r) {
       if (!r.A && !r.B) return null;
@@ -2004,6 +2005,11 @@ const KONTROLA = {
       const STD_AB = [100,125,150,160,200,225,250,300,315,355,400,450,500,560,600,630,650,700,710,750,800,850,900,950,1000,1050,1100,1120,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800];
       const STD_C  = [30,45,60,90];
       const STD_F  = [150,200,300];
+
+      // Uhol mimo vyrobiteľného rozsahu (koleno 5–90°)
+      if (C < 5 || C > 90) {
+        return { status: 'CHYBA', text: 'NIE JE MOŽNÉ VYROBIŤ: UHOL MUSÍ BYŤ 5–90°' };
+      }
 
       const kA = !STD_AB.includes(A) ? (A > 1800 ? 2 : 1) : 0;
       const kB = !STD_AB.includes(B) ? (B > 1800 ? 2 : 1) : 0;
@@ -2162,7 +2168,7 @@ const KONTROLA = {
   },
 
   // ─── OBLH ─────────────────────────────────────────
-  // Rovnaká logika ako KOLH – A, B, C, F
+  // Rovnaká logika ako KOLH – A, B, C, F; uhol C vyrobiteľný 10–180° (inak NIE JE MOŽNÉ VYROBIŤ)
   OBLH: {
     check(r) {
       if (!r.A && !r.B) return null;
@@ -2181,6 +2187,11 @@ const KONTROLA = {
       const STD_AB = [100,125,150,160,200,225,250,300,315,355,400,450,500,560,600,630,650,700,710,750,800,850,900,950,1000,1050,1100,1120,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800];
       const STD_C  = [30,45,60,90];
       const STD_F  = [150,200,300];
+
+      // Uhol mimo vyrobiteľného rozsahu (oblúk 10–180°)
+      if (C < 10 || C > 180) {
+        return { status: 'CHYBA', text: 'NIE JE MOŽNÉ VYROBIŤ: UHOL MUSÍ BYŤ 10–180°' };
+      }
 
       const kA = !STD_AB.includes(A) ? (A > 1800 ? 2 : 1) : 0;
       const kB = !STD_AB.includes(B) ? (B > 1800 ? 2 : 1) : 0;
