@@ -5209,6 +5209,22 @@ const CAMDUCT_ROZK1 = {
   opts: [1, 1, 0, 0, 0, 1000001, 10, 0, 0, 0, 0, 0, 0, 1000000, 0, 30],
   conns: ['None', 'None', 'None'], seams: ['SPOJ 0/6', 'SPOJ 0/6'],
 };
+// Priemer v názve katalógovej položky CAMductu: katalógy majú DN225 namiesto menovitého ⌀224 (inak priemer)
+function camductDnKatalog(a) {
+  return a === 224 ? 225 : a;
+}
+
+// Katalógová položka CAMductu: vyberá sa podľa názvu (PRODUCT_NAME); rozmery dá katalóg, normu a hrúbku položka
+// → do TXT bez SPEC, GAUGE a rozmerov (overené na KMK 30. 11. 2026)
+function camductKatalog(kod, nazov) {
+  return { itm: kod, druh: 'nakup', katalog: true, conns: 2, produkt: nazov };
+}
+
+// Anemostatová krabica z katalógu CAMductu: názov AK-{H|V}{A}/{C} {ODVOD|PRIVOD} (A = kazeta, C = pripojenie)
+function camductAnemKatalog(kod, smer, typ) {
+  return camductKatalog(kod, r => `AK-${smer}${+r.A}/${+r.C} ${typ}`);
+}
+
 const CAMDUCT_POLOZKY = {
   // ── podľa vzorky z výroby ──
   RUS:   { overene: true, itm: 'RU S - Spiro', druh: 'paska', order: '201', dims: 3, pevne: { C: 0 },
@@ -5221,15 +5237,40 @@ const CAMDUCT_POLOZKY = {
   OBLK:  { overene: true, itm: 'OBL K1 - Kruhovy obluk', dims: 5, pevne: { B: 1000001, D: CAMDUCT_AUTO, E: CAMDUCT_AUTO },
            opts: [4, 0, 1, 0, 0, 0, 0, 0, 0, 3, 0, 1000000, 0, 0, 0, 0, 0, 0, 0],
            conns: ['FALZ', 'FALZ', 'FALZ'], seams: ['SPOJ 0/6'] },
-  RKKR:  { overene: true, itm: 'RKKR', druh: 'nakup', produkt: r => `RK DN${+r.A} R`, dims: 8,
+  // RKKR, RKKS: v novej knižnici katalóg „RK DN80 R … RK DN500 R“ / „RK DN100 S …“ (katalogNova – bez SPEC, GAUGE
+  //   a rozmerov ako KMK, výroba 30. 11. 2026); v starej knižnici podľa vzorky (rozmery, Not Set, hrúbka 0)
+  RKKR:  { overene: true, itm: 'RKKR', druh: 'nakup', katalogNova: true, produkt: r => `RK DN${camductDnKatalog(+r.A)} R`, dims: 8,
            pevne: { A: r => +r.A - 2, B: r => +r.A, C: 45, D: 45, E: r => +r.A + 90, F: 10, G: 50, H: 115 },
            opts: [0, 0, 0], conns: ['FALZ', 'FALZ'] },
-  RKKS:  { itm: 'RKKS', druh: 'nakup', produkt: r => `RK DN${+r.A} S`, dims: 8,          // odhad: ako RKKR, servo
+  RKKS:  { itm: 'RKKS', druh: 'nakup', katalogNova: true, produkt: r => `RK DN${camductDnKatalog(+r.A)} S`, dims: 8,   // ako RKKR, servo
            pevne: { A: r => +r.A - 2, B: r => +r.A, C: 45, D: 45, E: r => +r.A + 90, F: 10, G: 50, H: 115 },
            opts: [0, 0, 0], conns: ['FALZ', 'FALZ'] },
-  THK:   { overene: true, itm: r => `TH K L${+r.B}`, produkt: r => `THK DN${+r.A}/${+r.B}`, dims: 5,
+  // THK: v novej knižnici 3 katalógové položky podľa dĺžky THKL300 / THKL600 / THKL900 s katalógom „THK DN{A}/{B}“
+  //   (itmNova + katalogNova, výroba 30. 11. 2026); v starej knižnici podľa vzorky
+  THK:   { overene: true, itm: r => `TH K L${+r.B}`, itmNova: r => `THKL${+r.B}`, katalogNova: true,
+           produkt: r => `THK DN${camductDnKatalog(+r.A)}/${+r.B}`, dims: 5,
            pevne: { A: r => +r.A - 2, B: r => (+r.B === 900 ? 0 : 50), C: r => +r.B, D: 50, E: CAMDUCT_AUTO },
            opts: [0, 1, 0, 3], conns: ['SWAGE', 'SWAGE'], seams: ['LAP'] },
+
+  // ── katalógové položky: v CAMducte sa vyberajú z katalógu (product list) podľa názvu (PRODUCT_NAME),
+  //    rozmery dá vybraná katalógová položka a normu s hrúbkou položka sama → do TXT sa rozmery, SPEC ani GAUGE
+  //    neposielajú (katalog: true; s „Not Set“ a hrúbkou 0 hlásil CAMduct „Specification invalid“) ──
+  KMK:   camductKatalog('KMK', r => `KM KN DN${camductDnKatalog(+r.A)}`),    // KM KN DN80 … DN900 (⌀224 → DN225)
+  // anemostatové krabice: katalóg „AK-{H|V}{kazeta A}/{pripojenie C} {ODVOD|PRIVOD}“, napr. AK-H600/250 ODVOD
+  //   (v katalógu kazety 300–600 a pripojenia 100–250; výroba 30. 11. 2026)
+  'ANEM-H O': camductAnemKatalog('ANEM-H O', 'H', 'ODVOD'),
+  'ANEM-H P': camductAnemKatalog('ANEM-H P', 'H', 'PRIVOD'),
+  'ANEM-V O': camductAnemKatalog('ANEM-V O', 'V', 'ODVOD'),
+  'ANEM-V P': camductAnemKatalog('ANEM-V P', 'V', 'PRIVOD'),
+  // ďalšie katalógy (výroba 30. 11. 2026)
+  LISTA20: camductKatalog('LISTA20', r => `LISTA20/${+r.A}`),                       // LISTA20/1500 … /5000 (A = dĺžka)
+  LISTA30: camductKatalog('LISTA30', r => `LISTA30/${+r.A}`),                       // LISTA30/1500 … /5000
+  VHKN:    camductKatalog('VHKN', r => `VHK DN${camductDnKatalog(+r.A)} N`),        // VHK DN100 N … DN800 N
+  VHKP:    camductKatalog('VHKP', r => `VHK DN${camductDnKatalog(+r.A)} P`),        // VHK DN100 P … DN800 P
+  VHH:     camductKatalog('VHH', r => `VHH ${+r.A}x${+r.B}`),                       // VHH 355x355 … 2000x1700
+  CAGIN:   camductKatalog('CAGIN', r => `CAGI DN${camductDnKatalog(+r.A)} N`),      // CAGI DN100 N … DN630 N
+  CAGIP:   camductKatalog('CAGIP', r => `CAGI DN${camductDnKatalog(+r.A)} P`),      // CAGI DN100 P … DN630 P
+  KSK:     camductKatalog('KSK', r => `KSK DN${camductDnKatalog(+r.A)}`),           // KSK DN100 … DN630
 
   // ── odhad – kruhové ──
   RUK:    { itm: 'RU K - Kruhova rura', conns: 2 },
@@ -5268,9 +5309,7 @@ const CAMDUCT_POLOZKY = {
   VYFH:   { itm: 'VYF H - Hranaty vyfukovy kus', conns: 1 },
   ZSLH:   { itm: 'ZSL H - Hranata zaslepka', conns: 1 },
   ZSLHP:  { itm: 'ZSL HP - Hranata zaslepka s prirubou', conns: 1 },
-  // ── odhad – príslušenstvo ──
-  LISTA20: { itm: 'LISTA 20', conns: 0 },
-  LISTA30: { itm: 'LISTA 30', conns: 0 },
+  // ── odhad – príslušenstvo (LISTA20, LISTA30 sú katalógové – vyššie) ──
   P20:     { itm: 'P 20 - Priruba', conns: 0 },
   P30:     { itm: 'P 30 - Priruba', conns: 0 },
   ROH20:   { itm: 'ROH 20 - Rohovnik', conns: 0 },
@@ -5280,7 +5319,8 @@ const CAMDUCT_POLOZKY = {
 // Nová knižnica: súbor = kód, rozmery z formulára, voľby a švy podľa položky, spoje len zo zadaných prírub
 function camductSablonaNova(kod) {
   const stara = camductSablona(kod);
-  return { itm: kod, druh: stara.druh, produkt: stara.produkt, order: stara.order, nova: true };
+  return { itm: stara.itmNova || kod, druh: stara.druh, produkt: stara.produkt, order: stara.order,
+           katalog: stara.katalog || stara.katalogNova, nova: true };
 }
 
 // Šablóna prvku (stará knižnica); technológia bez vlastnej šablóny = kupovaný výrobok so súborom podľa kódu
@@ -5332,6 +5372,7 @@ function camductHrubka(kod, r, s) {
 
 // Rozmery položky: A, B, C… z formulára (zasúvané tvarovky o 3 mm menšie), pevné podľa šablóny
 function camductRozmery(kod, row, s) {
+  if (s.katalog) return [];          // katalógová položka – rozmery dá katalóg podľa PRODUCT_NAME
   const zasuvne = zasuvnePriemery(kod);
   const r = Object.assign({}, row);
   zasuvne.forEach(c => { if (r[c] !== '' && r[c] != null) r[c] = String(priemerNaExport(r[c])); });
@@ -5422,10 +5463,10 @@ function camductTxt(riadky, hlavicka) {
       k('ITEMFILE'); v(cesta + itm + '.ITM');
       if (produkt) { k('PRODUCT_NAME'); v(camductText(produkt)); }
       k('ITEM_NUMBER'); v(camductText(row.pozicia) || String(ri + 1));
-      k('SPEC'); v(nakup ? 'Not Set' : CAMDUCT_SPEC);
+      if (!s.katalog) { k('SPEC'); v(nakup ? 'Not Set' : CAMDUCT_SPEC); }      // katalógová: norma z položky
       k('MATERIAL'); v(s.druh === 'paska' ? 'Zinkova paska' : 'Zinkovany plech');
-      k('GAUGE'); v(String(hrubka));
-      if (!nakup) { k('WIRE_GAUGE'); v('24'); }
+      if (!s.katalog) { k('GAUGE'); v(String(hrubka)); }                         // katalógová: hrúbka z položky
+      if (!nakup && !s.katalog) { k('WIRE_GAUGE'); v('24'); }
       k('QUANTITY'); v('1');
       k('ROTARY'); v('0');
       k('LATHE'); v('0');
@@ -5441,7 +5482,7 @@ function camductTxt(riadky, hlavicka) {
       k('DIMS_START'); rozmery.forEach(v); k('DIMS_END');
       k('OPTIONS_START'); (s.opts || []).forEach(o => v((+o).toFixed(2))); k('OPTIONS_END');
       k('CONNS_START'); spoje.forEach(v); k('CONNS_END');
-      if (!nakup) { k('SEAMS_START'); (s.seams || []).forEach(v); k('SEAMS_END'); }
+      if (!nakup && !s.katalog) { k('SEAMS_START'); (s.seams || []).forEach(v); k('SEAMS_END'); }
       k('ITEM_END');
     }
   });
